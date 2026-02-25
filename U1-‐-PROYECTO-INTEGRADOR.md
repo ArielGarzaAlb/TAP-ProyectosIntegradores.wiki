@@ -170,4 +170,192 @@ ft.run(main, view=ft.AppView.WEB_BROWSER)
    - Si todos los datos son válidos, se mostrará un resumen con la información registrada.
 3. Cierra el diálogo haciendo clic en **Cerrar** o **Entendido**.
 
+
+`
+import flet as ft
+import re
+
+def main(page: ft.Page):
+    # --- Configuración de la Ventana ---
+    page.title = "Registro de Alumno"
+    page.bgcolor = ft.Colors.CYAN_900
+    page.window.width = 750
+    page.window.height = 650
+    page.padding = 30
+
+    # --- Definición de los Controles (Inputs) ---
+    txt_name = ft.TextField(label="Nombre", expand=1)
+    txt_patsurname = ft.TextField(label="Apellido Paterno", expand=1)
+    txt_matsurname = ft.TextField(label="Apellido Materno", expand=1)
+    txt_numero = ft.TextField(label="Número de Teléfono", expand=1)
+    txt_numcontrol = ft.TextField(label="Número de Control", expand=1)
+    txt_correo = ft.TextField(label="Correo Electrónico", expand=1)
+
+    # RadioGroup necesita una variable para capturar el valor
+    radio_genre = ft.RadioGroup(
+        content=ft.Row(
+            controls=[
+                ft.Text("Género:", size=16),
+                ft.Radio(value="Masculino", label="Masculino"),
+                ft.Radio(value="Femenino", label="Femenino")
+            ]
+        )
+    )
+
+    dd_carrera = ft.Dropdown(
+        label="Carrera",
+        expand=True,
+        options=[
+            ft.DropdownOption("Ingeniería en Sistemas"),
+            ft.DropdownOption("Ingeniería Civil"),
+            ft.DropdownOption("Ingeniería Industrial"),
+        ]
+    )
+
+    dd_semestre = ft.Dropdown(
+        label="Semestre",
+        expand=True,
+        options=[ft.DropdownOption(str(i)) for i in range(1, 13)]
+    )
+
+    # --- Lógica de la Ventana Emergente (AlertDialog) ---
+    def cerrar_dialogo(e):
+        dlg_modal.open = False
+        page.update()
+
+    dlg_modal = ft.AlertDialog(
+        modal=True,
+        title=ft.Text("Datos Recibidos"),
+        actions=[
+            ft.TextButton("Cerrar", on_click=cerrar_dialogo),
+        ],
+    )
+
+    # --- Diálogo de Error de Validación ---
+    def cerrar_dialogo_error(e):
+        dlg_error.open = False
+        page.update()
+
+    dlg_error = ft.AlertDialog(
+        modal=True,
+        title=ft.Text("⚠️ Campo(s) incompleto(s)", color=ft.Colors.RED_700),
+        actions=[
+            ft.TextButton("Entendido", on_click=cerrar_dialogo_error),
+        ],
+    )
+
+    # --- Función de Validación ---
+    def validar_campos():
+        """
+        Revisa que todos los campos estén llenos y que el correo tenga formato válido.
+        Retorna una lista de mensajes de error. Si está vacía, todo es válido.
+        """
+        errores = []
+
+        # Campos de texto simples
+        campos_texto = [
+            (txt_name, "Nombre"),
+            (txt_patsurname, "Apellido Paterno"),
+            (txt_matsurname, "Apellido Materno"),
+            (txt_numero, "Número de Teléfono"),
+            (txt_numcontrol, "Número de Control"),
+        ]
+        for campo, nombre in campos_texto:
+            if not campo.value or not campo.value.strip():
+                errores.append(f"• {nombre}")
+
+        # Validación especial del correo: primero vacío, luego formato
+        if not txt_correo.value or not txt_correo.value.strip():
+            errores.append("• Correo Electrónico")
+        else:
+            patron_email = r'^[\w\.-]+@[\w\.-]+\.\w{2,}$'
+            if not re.match(patron_email, txt_correo.value.strip()):
+                errores.append("• Correo Electrónico (formato inválido, ej: nombre@dominio.com)")
+
+        # Género (RadioGroup)
+        if not radio_genre.value:
+            errores.append("• Género")
+
+        # Dropdowns
+        if not dd_carrera.value:
+            errores.append("• Carrera")
+        if not dd_semestre.value:
+            errores.append("• Semestre")
+
+        return errores
+
+    # --- Función del Botón Enviar ---
+    def enviar_click(e):
+        errores = validar_campos()
+
+        if errores:
+            # Construimos el mensaje de error listando los campos faltantes
+            campos_faltantes = "\n".join(errores)
+            dlg_error.content = ft.Text(
+                f"Los siguientes campos deben completarse antes de enviar:\n\n{campos_faltantes}",
+                no_wrap=False,
+            )
+            # Evitamos agregar el diálogo múltiples veces al overlay
+            if dlg_error not in page.overlay:
+                page.overlay.append(dlg_error)
+            dlg_error.open = True
+            page.update()
+            return  # Detenemos el envío
+
+        # Si no hay errores, mostramos el resumen normal
+        resumen = (
+            f"Alumno: {txt_name.value.strip()} {txt_patsurname.value.strip()}\n"
+            f"Apellido Materno: {txt_matsurname.value.strip()}\n"
+            f"Teléfono: {txt_numero.value.strip()}\n"
+            f"Correo: {txt_correo.value.strip()}\n"
+            f"Género: {radio_genre.value}\n"
+            f"Carrera: {dd_carrera.value}\n"
+            f"Semestre: {dd_semestre.value}\n"
+            f"Número de Control: {txt_numcontrol.value.strip()}\n"
+        )
+
+        dlg_modal.content = ft.Text(resumen)
+        # Evitamos agregar el diálogo múltiples veces al overlay
+        if dlg_modal not in page.overlay:
+            page.overlay.append(dlg_modal)
+        dlg_modal.open = True
+        page.update()
+
+    # --- Construcción de la Interfaz ---
+    btn_enviar = ft.ElevatedButton(
+        content="Enviar Datos",
+        icon=ft.Icons.SEND,
+        on_click=enviar_click,
+        style=ft.ButtonStyle(color=ft.Colors.WHITE, bgcolor=ft.Colors.ORANGE_800),
+    )
+
+    column_main = ft.Column(
+        controls=[
+            ft.Text("DATOS DEL ALUMNO", size=30, weight=ft.FontWeight.BOLD),
+            txt_name,
+            ft.Row(controls=[txt_patsurname, txt_matsurname]),
+            ft.Row(controls=[txt_numero, radio_genre]),
+            ft.Row(controls=[txt_correo]),
+            ft.Divider(),
+            ft.Text("INFORMACIÓN ACADÉMICA", size=30, weight=ft.FontWeight.BOLD),
+            ft.Row(controls=[dd_carrera, dd_semestre]),
+            txt_numcontrol,
+            ft.Container(content=btn_enviar, alignment=ft.Alignment.BOTTOM_CENTER, padding=10)
+        ],
+        scroll=ft.ScrollMode.AUTO
+    )
+
+    container = ft.Container(
+        content=column_main,
+        bgcolor=ft.Colors.LIGHT_BLUE_900,
+        padding=20,
+        border_radius=20,
+    )
+
+    page.add(container)
+
+ft.run(main, view=ft.AppView.WEB_BROWSER)`
+
+
+
 # [formulario3.py](https://github.com/user-attachments/files/25465204/formulario3.py)
