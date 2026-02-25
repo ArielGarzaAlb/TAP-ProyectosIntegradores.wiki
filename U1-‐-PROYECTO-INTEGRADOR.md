@@ -172,6 +172,9 @@ ft.run(main, view=ft.AppView.WEB_BROWSER)
 
 
 `
+
+
+
 import flet as ft
 import re
 
@@ -354,7 +357,11 @@ def main(page: ft.Page):
 
     page.add(container)
 
-ft.run(main, view=ft.AppView.WEB_BROWSER)`
+ft.run(main, view=ft.AppView.WEB_BROWSER)
+
+
+
+`
 
 
 
