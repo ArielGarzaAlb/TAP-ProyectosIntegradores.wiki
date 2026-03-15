@@ -265,6 +265,140 @@ La ventana se abrirá maximizada mostrando el catálogo en una grilla de 4 colum
 ## Descargar:
 [main.py](https://github.com/user-attachments/files/26001184/main.py)
 
+```
+import flet as ft
+
+products = [
+    {"id":1, "name":"Tarjeta Grafica RX6600", "description":"8GB DDR6", "price":6767, "image_path":"rx6600.png"},
+    {"id":2, "name":"Ryzen 7 9800X3D", "description":"AM5, 4.70GHz, 8 Nucleos, 96MB Cache", "price":8949, "image_path":"9800x3d.png"},
+    {"id":3, "name":"ASUS ROG CROSSHAIR X870E HERO", "description":"ATX, Socket AM5, AMD X870E, 192GB DDR5", "price":11639, "image_path":"x870ehero.png"},
+    {"id":4, "name":"Thermaltake View 380 TG ARGB", "description":"Midi-Tower, ATX/Micro-ATX/Mini-ITX", "price":1919, "image_path":"view380.png"},
+    {"id":5, "name":"XPG PYLON 80 PLUS Bronze ATX", "description":"24-pin ATX, 120mm, 650W", "price":919, "image_path":"xpgpylon.png"},
+    {"id":6, "name":"RAM XPG Lancer Blade DDR5", "description":"6000MHz, 16GB, CL48, XMP/EXPO", "price":4209, "image_path":"xpglancer.png"},
+    {"id":7, "name":"Audífonos Gamer A10 Gen 2", "description":"PS5, Alámbrico, 2 Metros, 3.5mm", "price":729, "image_path":"loga10.png"},
+    {"id":8, "name":"Monitor Gamer MSI MAG 275UPD E14", "description":"LED 27'', 3840x2160 4K Ultra HD, 144Hz", "price":5269, "image_path":"msimag.png"},
+    {"id":9, "name":"Mouse Gamer Corsair Óptico Harpoon RGB", "description":"Inalámbrico, Bluetooth+USB, 10.000DPI", "price":1049, "image_path":"corsairharpoon.png"},
+]
+
+enCarrito = 0
+def agregarCarritoBtn(e):
+    global enCarrito
+    enCarrito += 1
+    carritoText.value = f"En Carrito: {enCarrito}"
+    carritoText.page.update()
+
+class ProductCard(ft.Container):
+    def __init__(self, name, description, price, image_path):
+        super().__init__()
+
+        self.bgcolor = ft.Colors.WHITE_70
+        self.width = 250
+        self.border = ft.Border.all(5, ft.Colors.GREY_50)
+        self.border_radius = 15
+        self.shadow = ft.BoxShadow(blur_radius=10, color=ft.Colors.GREY_100)
+        self.padding = 5
+
+        self.content = ft.Column(
+            controls=[
+                ft.Image(src=image_path, border_radius=15, width = 225, fit=ft.BoxFit.FIT_WIDTH),
+                ft.Text(name, style=ft.TextStyle(size=35, weight=ft.FontWeight.BOLD), color=ft.Colors.BLACK_87),
+                ft.Text(description, style=ft.TextStyle(size=20, weight=ft.FontWeight.W_600), color=ft.Colors.BLACK_54),
+                ft.Text(f"${price}", style=ft.TextStyle(size=38, weight=ft.FontWeight.BOLD, color=ft.Colors.GREEN_900)),
+                ft.Row(
+                    controls=[
+                        ft.Button(
+                            content="Agregar", icon=ft.Icons.ADD_SHOPPING_CART,bgcolor=ft.Colors.ORANGE, color=ft.Colors.WHITE,
+                            style=ft.ButtonStyle(icon_size=25, 
+                                                 text_style=ft.TextStyle(size=25, weight=ft.FontWeight.BOLD)),
+                            on_click=agregarCarritoBtn
+                        ),
+                        ft.Button(
+                            content="Favorito", icon=ft.Icons.FAVORITE, bgcolor=ft.Colors.RED, color=ft.Colors.WHITE, 
+                            style=ft.ButtonStyle(icon_size=25, 
+                                                 text_style=ft.TextStyle(size=25, weight=ft.FontWeight.BOLD))
+                        )
+                    ],
+                    alignment = ft.MainAxisAlignment.CENTER
+                )
+            ],
+            alignment = ft.MainAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        )      
+
+class App:
+    def __init__(self, page: ft.Page):
+        self.page = page
+        self.page.title = "ARCTIC1207 - TECHSTORE.MX"
+        self.page.bgcolor = ft.Colors.GREY_400
+        self.page.padding = 40
+        self.page.window.maximized = True
+        
+        global carritoText
+        self.carritoText = ft.Text(value="En Carrito: 0",
+                            bgcolor=ft.Colors.ORANGE, color=ft.Colors.WHITE, 
+                            style=ft.TextStyle(size=25, weight=ft.FontWeight.BOLD), text_align=ft.TextAlign.END)
+        carritoText = self.carritoText
+        
+        self.storeTitleContainer = ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(value="ARCTIC1207 - TECHSTORE.MX", style=ft.TextStyle(size=75, font_family="Rockwell Nova"), color=ft.Colors.BLACK, text_align=ft.TextAlign.CENTER),
+                    carritoText
+                ],
+            ),
+            bgcolor=ft.Colors.WHITE,
+            border = ft.Border.all(5, ft.Colors.GREY_50),
+            padding=10,
+            border_radius=30,
+            alignment=ft.Alignment.TOP_CENTER,
+        )
+
+        self.productsGridView = ft.GridView(
+            runs_count=4,
+            spacing=25,
+            run_spacing=25,
+            expand=1,
+
+        )
+
+        for p in products:
+            self.productsGridView.controls.append(
+                ProductCard(
+                    name=p["name"],
+                    description=p["description"],
+                    price=p["price"],
+                    image_path=p["image_path"]
+                )
+        )
+
+        self.mainContainer = ft.Container(
+            bgcolor=ft.Colors.GREY_500,
+            padding=25,
+            border_radius=30,
+            expand=1,
+            content=ft.Column(
+                controls=[
+                    self.storeTitleContainer,
+                    ft.Divider(),
+                    self.productsGridView,
+                ]
+            )
+        )
+        self.build()
+        self.page.update()
+
+    def build(self):
+        self.page.add(
+            self.mainContainer,
+        )
+        self.page.update()
+
+
+def main(page: ft.Page):
+    App(page)
+
+ft.run(main, assets_dir="assets")
+```
 
 
 
